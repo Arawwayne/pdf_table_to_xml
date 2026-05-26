@@ -1,0 +1,43 @@
+
+
+.button-do {
+    background-color: #44a028; /* Салатовый цвет */
+    color: white; /* Цвет текста */
+    font-size: large;
+    padding: 10px 20px; /* Отступы */
+    border: none; /* Без границы */
+    border-radius: 10px; /* Закруглённые края */
+    cursor: pointer; /* Указатель курсора */
+    transition: background-color 0.3s; /* Плавный переход цвета */
+}
+
+.button-do:hover {
+    background-color: #7CB342; /* Более тёмный салатовый при наведении */
+}
+
+
+.split-container {
+  display: flex;
+  height: 98vh; /* Полная высота окна */
+}
+
+.split-panel {
+  overflow: auto; /* Полосы прокрутки при необходимости */
+}
+
+.left {
+  flex: 0 0 25%; /* Не растёт, не сжимается, ширина 30 % */
+  background-color: #f0f0f0;
+  font-family: 'Consolas', monospace; /* Шрифт Consolas */
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.right {
+  flex: 0 0 75%; /* Не растёт, не сжимается, ширина 70 % */
+  background-color: #ffffff;
+}
+
+.panel-content {
+  padding: 20px;
+}
