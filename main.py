@@ -1,5 +1,6 @@
 import pdfplumber as p
 import xml.etree.ElementTree as ET
+from xml.dom import minidom
 import json as j    
 from typing import List, Dict, Tuple
 from pdfplumber.table import Table
@@ -10,7 +11,7 @@ table_settings = {
         "vertical_strategy":"lines",
         "horizontal_strategy":"lines",
         "edge_min_length":11, # уничтожает некоторые артефакты
-        "snap_tolerance": 2,
+        #"snap_tolerance": 2,
         'join_tolerance':5,
         "text_x_tolerance": 2,    
         "text_y_tolerance": 15, # значение 5 помогает избавиться от \n в строках с индексовыми значениями
@@ -170,17 +171,13 @@ def format(table, merged_cells, page:Page):
                 merged_cols2 = merged_cells[row_index][i][1][col2]
                 for m_rows in range(merged_rows1, merged_rows2+1):
                     for m_cols in range(merged_cols1, merged_cols2+1):
-                        new_table[m_rows][m_cols] = cell.replace('\n', ' ')
-                #         text += cell.replace('\n', ' ')
-                # for m_rows in range(merged_rows1, merged_rows2+1):
-                #     for m_cols in range(merged_cols1, merged_cols2+1):
-                #         new_table[m_rows][m_cols] = text
+                        new_table[m_rows][m_cols] = cell.replace('\n', ' ').replace(' -', '').replace('- ', '')
                 
                 i += 1
             elif cell is None:
                 continue
             else:
-                new_table[row_index][cell_index] = cell.replace('\n', ' ')           
+                new_table[row_index][cell_index] = cell.replace('\n', ' ').replace(' -', '').replace('- ', '')           
     return new_table
 
 
@@ -189,81 +186,11 @@ def create_table(len_table, len_row):
     return new_table
 
 
-def skip(spans, idx):
-    for span in spans[:len(spans)-1]: # потому что в конце стоит номер строки
-        if idx in span:
-            return True
-    else:
-        return False
-
-def colspan_page_cords(page: List[Table], all_tables):
-    """Способ через координаты, который придумал сам. Возможно самый брут-форсный, который вообще есть"""
-    X0, Y0, X1, Y1 = 0, 1, 2, 3
-    colspans = []
-    
-    for i in range(len(page)):
-        table_data:Table = page[i] 
-        #table = all_tables[i]
-
-        for i_row, row_data in enumerate(table_data.rows):
-            colspan_row = []
-            
-            if i_row != len(table_data.rows)-1:
-
-                for i_cell, cell_curr in enumerate(row_data.cells):
-                    if skip(colspan_row, i_cell):
-                        continue
-
-                    if i_cell != len(row_data.cells)-1:
-                    
-                        cell_right = row_data.cells[i_cell+1]
-
-                        if cell_right is None: 
-                        # Нужно поменять эту штуку так, чтобы она срабатывала только тогда, 
-                        # когда в объединённой ячейке среди трёх обычных ячеек находилось только одной значение
-                            cell_lower = table_data.rows[i_row + 1].cells[i_cell]
-
-                            cords1 = cell_curr if cell_curr is not None else (0, 0, 0, 0)
-                            cords2 = cell_lower if cell_lower is not None else (0, 0, 0, 0)
-
-                            if cords1[X1] > cords2[X1] and cords1[Y1] == cords2[Y0]:
-                                colspan_cols = set()
-
-                                while (i_cell < len(row_data.cells) and
-                                    cords1[X1] >= cords2[X1] and
-                                    cords1[Y1] == cords2[Y0]):
-
-                                    colspan_cols.add(i_cell)
-
-                                    i_cell += 1
-                                    if i_row + 1 >= len(table_data.rows):
-                                        break
-
-                                    current_row = table_data.rows[i_row + 1]
-                                    if i_cell >= len(current_row.cells):
-                                        break
-
-                                    cell_lower = current_row.cells[i_cell]
-                                    cords2 = cell_lower
-
-                                    if cell_lower is None:
-                                        break
-
-                                colspan_row.append(colspan_cols)
-                if colspan_row:
-                    colspan_row.append(i_row)
-                    colspans.append(colspan_row)
-            
-    return colspans
-
-
-
-
-
 def json_exp_page(tables):
     json_file = dict()
     for i, table in enumerate(tables):
-        json_file[f'Table {i}'] = table
+        json_file[f'tableIndex'] = i
+        json_file[f'data'] = table
 
     with open('data.json', 'w', encoding='utf-8') as f:
         json_file = j.dump(json_file, f, ensure_ascii=False)
@@ -351,35 +278,73 @@ def print_pages(tables):
 #         print('—'*100)
 
 
-def to_xml(tables):
+def to_xml(tables, filename='output.xml', pretty=True):
     root = ET.Element("Tables")
     
-    for table_data in tables:
-        table_elem = ET.SubElement(root, "Table", name=table_data["name"])
+    for table_index, table in enumerate(tables):
+        table_elem = ET.SubElement(root, "table", id=str(table_index+1))
 
-        # Тут нужно написать код для создания строк для таблиц
+        for row_index, row in enumerate(table):
+            row_elem = ET.SubElement(table_elem, f"row_{row_index+1}")
 
-    tree = ET.ElementTree(root)
-    tree.write("output.xml", encoding="utf-8", xml_declaration=True)
+            for value_index, value in enumerate(row):
+                col_elem = ET.SubElement(row_elem, f"col_{value_index+1}")
+                col_elem.text = str(value)
+
+    if pretty:
+        rough_string = ET.tostring(root, encoding='unicode')
+        reparsed = minidom.parseString(rough_string)
+        
+        with open(filename, 'w', encoding='utf-8') as f:
+            reparsed.writexml(f, indent="  ", addindent="  ", newl="\n", encoding='utf-8')
+    else:
+        tree = ET.ElementTree(root)
+        tree.write(filename, encoding='utf-8', xml_declaration=True)
+
+
+def to_xml_cool(json):
+    filename = json['filename'].rstrip('.pdf.json') + '.xml'
+    tables = json['data']
+
+    root = ET.Element("Tables")
+    
+    for table_index, table in enumerate(tables):
+        table_elem = ET.SubElement(root, "table", id=str(table_index+1))
+
+        for row_index, row in enumerate(table['data']):
+            row_elem = ET.SubElement(table_elem, f"row_{row_index+1}")
+
+            for value_index, value in enumerate(row):
+                col_elem = ET.SubElement(row_elem, f"col_{value_index+1}")
+                col_elem.text = str(value)
+
+    rough_string = ET.tostring(root, encoding='unicode')
+    reparsed = minidom.parseString(rough_string)
+    return {
+        'filename': filename,
+        'string':reparsed.toprettyxml(indent="  ")
+    }
+
+    # tree = ET.ElementTree(root)
+    # tree.write(filename, encoding='utf-8', xml_declaration=True)
 
 
 def main():
-    pdf_path = 'lol.pdf' #str(input("Введите путь к файлу: "))
-    page_num = 5 #int(input("Введите номер страницы (если нужны все, то 0): "))
+    pdf_path = 't.pdf' #str(input("Введите путь к файлу: "))
+    page_num = 6 #int(input("Введите номер страницы (если нужны все, то 0): "))
 
     if pdf_path == '0':
         return
     
     if page_num == 0:
         tables = get_tablesTEST(pdf_path)
-        #tables = format(tables)
         print_pages(tables)
         #json_exp_pages(tables)
     else:
         tables = get_tablesTEST(pdf_path, page_num)
-        #tables = format(tables)
-        print_page(tables)
-        #json_page(tables)
+        #print_page(tables)
+        json_exp_page(tables)
+        #to_xml(tables)
 
 
 if __name__ == '__main__':

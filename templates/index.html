@@ -9,162 +9,25 @@
     <div class="split-container">
         <div class="split-panel left">
             <div class="panel-content">
-            <h2>Содержимое:</h2>
-            <h3 id="comp"></h3>
-            <button class="button-do" id="folder">Выберете папку</button>
-            <ul id="dirList"></ul>
+                <h2>Содержимое:</h2>
+                <h3 id="comp"></h3>
+                <button class="button-do" id="folder">Выберете папку</button>
+                <ul id="dirList"></ul>
             </div>
         </div>
         <div class="split-panel right">
-            <div id="content" class="panel-content">
+            <div class="panel-content">
+
+                <div id="content"></div>
+                <button id="xml">Экспортировать в XML</button>
+
             </div>
         </div>
     </div>
 
     
 
-    <script>
-        const button = document.getElementById('folder');
-
-        function displayData(data) {
-            const contentDiv = document.getElementById('content');
-            contentDiv.innerHTML = '';
-            
-            for (const [pageName, tables] of Object.entries(data)) {
-                const pageDiv = document.createElement('div');
-                pageDiv.style.marginBottom = '20px';
-                pageDiv.style.border = '1px solid #ccc';
-                pageDiv.style.padding = '10px';
-                
-                pageDiv.innerHTML = `<h2>${pageName}</h2>`;
-                
-                for (const [tableName, tableData] of Object.entries(tables)) {
-                    const checkbox = document.createElement('input');
-                    checkbox.type = 'checkbox';
-                    checkbox.id = `${pageName}_${tableName}`;
-                    
-                    const label = document.createElement('label');
-                    label.htmlFor = `${pageName}_${tableName}`;
-                    label.innerHTML = `<strong>${tableName}</strong> (${tableData.length} строк)`;
-                    
-                    pageDiv.appendChild(checkbox);
-                    pageDiv.appendChild(label);
-                    pageDiv.appendChild(document.createElement('br'));
-                    
-                    // Создаем таблицу
-                    const htmlTable = document.createElement('table');
-                    htmlTable.style.border = '1px solid #ddd';
-                    htmlTable.style.marginLeft = '20px';
-                    htmlTable.style.marginTop = '5px';
-                    
-                    tableData.forEach((row, idx) => {
-                        const tr = document.createElement('tr');
-                        row.forEach(cell => {
-                            const cellTag = idx === 0 ? 'th' : 'td';
-                            const cellElement = document.createElement(cellTag);
-                            cellElement.textContent = cell;
-                            cellElement.style.border = '1px solid #ddd';
-                            cellElement.style.padding = '5px';
-                            tr.appendChild(cellElement);
-                        });
-                        htmlTable.appendChild(tr);
-                    });
-                    
-                    pageDiv.appendChild(htmlTable);
-                    pageDiv.appendChild(document.createElement('br'));
-                }
-                
-                contentDiv.appendChild(pageDiv);
-            }
-        }
-
-        function listFill(path){
-            let route = '/get_folder'
-            if (path){
-                route += '/'+ encodeURIComponent(path);
-            }
-
-            fetch(route)
-                .then(response => response.json())
-                .then(data => {
-                    const listElement = document.getElementById('dirList');
-                    const upper = document.createElement('li')
-                    const upper_a = document.createElement('a')
-                    const s = document.createElement('strong')
-
-                    let parent = data[0].parent
-
-                    document.getElementById('comp').textContent = path
-
-                    
-                    listElement.innerHTML = '';
-                    
-                    upper_a.href = '#';
-                    upper_a.textContent = '↑ Вверх'+'\n'
-                    upper_a.onclick = function(){
-                        listFill(parent); 
-                        return false;
-                    }
-                    upper.style.marginBottom = '10px';
-                    s.appendChild(upper_a)
-                    upper.appendChild(s)
-                    listElement.appendChild(upper);
-
-                    data.slice(1).forEach(item => {
-                        const li = document.createElement('li');
-                        const a = document.createElement('a');
-
-                        if (item.dir){
-                            const st = document.createElement('strong')
-                            a.href = '#';
-                            a.onclick = function(){
-                                listFill(item.url); 
-                                return false;
-                            }
-                            a.textContent = '📁 '+item.entry;
-                            st.appendChild(a)
-                            li.appendChild(st)
-                        } else {
-                            a.href = '#';
-                            a.onclick = function(){
-                                pdfView(item.url);
-                                return false;
-                            }
-                            a.textContent = '📄 '+item.entry;
-                            li.appendChild(a)
-                        }
-
-                        listElement.appendChild(li);
-                    });
-                    
-                })
-                .catch(error => {
-                    console.error('Ошибка', error);
-                });
-        }
-
-        function pdfView(path){
-            fetch('/view/'+path)
-                .then(response => response.json())
-                .then(data => {
-                    displayData(data)
-                });
-        }
-
-        button.addEventListener('click', function(){
-            listFill();
-        });
-
-    // function fetchData() {
-    //     fetch('/folder/')
-    //         .then(response => response.json())
-    //         .then(data => {
-    //             document.getElementById('status').innerHTML =
-    //                 `Прогресс: ${data.progress}% — ${data.message}`;
-    //         });
-    // };
-
-    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 
 </html>

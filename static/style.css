@@ -1,18 +1,35 @@
+#xml {
+  background-color: #44a028; /* Салатовый цвет */
+  color: white; /* Цвет текста */
+  font-size: 30px;
+  padding: 10px 20px; /* Отступы */
+  border: none; /* Без границы */
+  border-radius: 10px; /* Закруглённые края */
+  cursor: pointer; /* Указатель курсора */
+  transition: background-color 0.3s; /* Плавный переход цвета */
 
+  font-family: 'Consolas', monospace;
+  margin-top: auto;
+  float: right;
+}
+
+#xml:hover {
+  background-color: #7CB342; /* Более тёмный салатовый при наведении */
+}
 
 .button-do {
-    background-color: #44a028; /* Салатовый цвет */
-    color: white; /* Цвет текста */
-    font-size: large;
-    padding: 10px 20px; /* Отступы */
-    border: none; /* Без границы */
-    border-radius: 10px; /* Закруглённые края */
-    cursor: pointer; /* Указатель курсора */
-    transition: background-color 0.3s; /* Плавный переход цвета */
+  background-color: #44a028; /* Салатовый цвет */
+  color: white; /* Цвет текста */
+  font-size: large;
+  padding: 10px 20px; /* Отступы */
+  border: none; /* Без границы */
+  border-radius: 10px; /* Закруглённые края */
+  cursor: pointer; /* Указатель курсора */
+  transition: background-color 0.3s; /* Плавный переход цвета */
 }
 
 .button-do:hover {
-    background-color: #7CB342; /* Более тёмный салатовый при наведении */
+  background-color: #7CB342; /* Более тёмный салатовый при наведении */
 }
 
 
@@ -40,4 +57,10 @@
 
 .panel-content {
   padding: 20px;
+  overflow: auto;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
